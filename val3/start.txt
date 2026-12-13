@@ -1,0 +1,35 @@
+// VAL3 program "start" - de-palletizing cell (Stäubli TX2-60L, CS9)
+// Robotics lab TP1, INSA Hauts-de-France, May 2026
+// Code as in our lab report; comments reworded, and corrected where they did not match their lines.
+
+begin
+  setFrame(pOrigine, pX, pY, fPalette)   // pallet frame from three taught points
+  wait(diBP1 == true)                    // wait for the operator's start button
+  doVoyant1 = true                       // status light on: cycle running
+
+  for nNi = 0 to nNiMax                  // rows    (nNiMax = 3)
+    for nNj = 0 to nNjMax                // columns (nNjMax = 4)
+
+      // Pick: part position from the grid indices, 40 mm pitch
+      pAppris = compose(pOrigine, fPalette, {40*nNi, 40*nNj, 0, 0, 0, 0})
+      movej(appro(pAppris, trAppro), tPince, mRapide)   // fast, to the point above the part
+      movel(pAppris, tPince, mLent)                     // slowly straight down
+      close(tPince)                                     // grip the part
+      movel(appro(pAppris, trAppro), tPince, mLent)     // straight back up
+
+      // Place: drop into the collection box
+      movej(appro(pRond, trAppro), tPince, mRapide)     // fast, to the point above the box
+      movel(pRond, tPince, mLent)                       // down to the drop point
+      open(tPince)                                      // release the part
+      movel(appro(pRond, trAppro), tPince, mLent)       // back up
+      waitEndMove()                                     // finish all moves before the next part
+
+    endFor
+  endFor
+
+  waitEndMove()                          // all motion finished
+  delay(10)                              // 10 s pause
+  movej(jRetrait, tPince, mRapide)       // to the safe park position
+  waitEndMove()                          // wait until the arm is parked
+  doVoyant1 = false                      // status light off: cycle finished
+end
