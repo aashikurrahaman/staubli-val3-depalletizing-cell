@@ -12,13 +12,15 @@ A pallet holds small parallelepiped parts on a regular grid. The robot has to ta
 | **Hardware** | Stäubli TX2-60L arm (6 axes, 920 mm reach, 3.5 kg payload), CS9 controller, electric parallel gripper |
 | **Software** | VAL3, Stäubli's offline simulation environment |
 
-## In short
+## Task and outcome
 
-- **The task:** pick 18 parts from a 4 × 5 grid with a 40 mm pitch and place each in a collection box.
-- **How:** a pallet frame taught from three points, part positions computed from the row and column numbers, an approach point above every pick and place, fast joint moves between points and slow straight-line moves near the parts.
-- **Checks:** in the simulator, all positions were computed correctly, the loops visited every part, there were no collisions, and the start button and status light behaved as specified. The report states that the program then worked in every cycle we ran.
+**Task.** Pick 18 parts from a 4 × 5 grid with a 40 mm pitch and place each one in a collection box.
 
-## The cell
+**Method.** A pallet frame taught from three points; part positions computed from the row and column numbers; an approach point above every pick and every place; fast joint moves between points and slow straight-line moves near the parts.
+
+**Outcome.** In the simulator, every position was computed correctly, the loops visited every part, nothing collided, and the start button and status light behaved as specified. The report states that the program then worked in every cycle we ran on the robot.
+
+## Cell layout
 
 ![The de-palletizing cell in Stäubli's simulator](images/depalletizing_simulation.png)
 
@@ -35,7 +37,7 @@ A pallet holds small parallelepiped parts on a regular grid. The robot has to ta
 | Start button, status light | `diBP1`, `doVoyant1` | Operator starts the cycle; the light is on while it runs |
 | Park position | `jRetrait` | Safe joint position at the end |
 
-## How the program works
+## Program logic, step by step
 
 **1. A frame for the pallet.** Instead of teaching 18 points, we taught three: the pallet origin, a point along its X axis and a point along its Y axis. `setFrame` builds the pallet frame from them. If the pallet is moved, re-teaching these three points is enough.
 
@@ -65,14 +67,14 @@ movel(appro(pRond, trAppro), tPince, mLent)       // back up
 waitEndMove()                                     // finish all moves before the next part
 ```
 
-## Looking back
+## Review of the code
 
-*New on this page: a check of the report, made when I published it.*
+*Two points noticed while preparing the code for publication.*
 
 - **18 or 20 parts?** The report says the grid has 18 accessible positions, but the loop bounds in its code comments (`nNiMax = 3`, `nNjMax = 4`) run over all 4 × 5 = 20. The way the two unused corners were skipped is not shown in the report, so the listing here keeps the loops as written.
 - **Comments.** The last two comments in the report's listing repeated "Return robot to safe park position". In [`val3/start.txt`](val3/start.txt) the comments are reworded and say what each line does. The code lines are unchanged.
 
-## Credits
+## Who did what
 
 Lab work and report by Sana Ben Terzi and Ashikur Rahaman, for Prof. Dominique Deneux and Prof. Yiwen Chen, INSA Hauts-de-France, May 2026. Robot, controller and simulation software by Stäubli. The original report is not included here.
 
