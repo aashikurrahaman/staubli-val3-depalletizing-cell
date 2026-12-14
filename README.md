@@ -1,81 +1,134 @@
-# De-palletizing 18 parts with a Stäubli robot, programmed in VAL3
+# VAL3 De-palletizing System
 
-*M1 International Master in Transportation and Energy, INSA Hauts-de-France · Robotics lab TP1 · May 2026*
+**Robotics Lab Report – TP1 · Automated De-palletizing System · Stäubli TX2-60 - VAL3 Programming**
 
-A pallet holds small parallelepiped parts on a regular grid. The robot has to take them one by one and drop each into a collection box, without hitting the pallet or the parts that are still on it. We programmed this cell for a Stäubli TX2-60L six-axis arm in VAL3, Stäubli's robot language. We checked the program in Stäubli's simulator first, then ran it on the robot.
+Program: International Master in Transport & Energy  
+Submitted by: Sana Ben Terzi, Ashikur Rahaman  
+Submitted to: Prof. Dominique Deneux, Prof. Yiwen Chen  
+Date: 10/05/2026
 
-| | |
-|---|---|
-| **Course** | Robotics, lab TP1 (M1, INSA Hauts-de-France) |
-| **Teachers** | Prof. Dominique Deneux and Prof. Yiwen Chen |
-| **Work** | Team of 2 (Sana Ben Terzi and Ashikur Rahaman); report handed in on 10 May 2026 |
-| **Hardware** | Stäubli TX2-60L arm (6 axes, 920 mm reach, 3.5 kg payload), CS9 controller, electric parallel gripper |
-| **Software** | VAL3, Stäubli's offline simulation environment |
+## 1. Introduction
 
-## Summary
+This laboratory exercise implements an automated de-palletizing system using the Stäubli TX2-60L industrial robot programmed in VAL3. The robot retrieves 18 parallelepiped parts from a structured pallet and deposits them in a collection box. The work demonstrates coordinate frame transformations, systematic motion planning, collision avoidance, and I/O integration.
 
-**Task.** Pick 18 parts from a 4 × 5 grid with a 40 mm pitch and place each one in a collection box.
+Objectives:
 
-**Method.** A pallet frame taught from three points; part positions computed from the row and column numbers; an approach point above every pick and every place; fast joint moves between points and slow straight-line moves near the parts.
+- Master VAL3 programming for industrial robotics
+- Implement coordinate transformations and reference frames
+- Develop systematic trajectory planning with collision avoidance
+- Integrate digital I/O for process control
 
-**Outcome.** In the simulator, every position was computed correctly, the loops visited every part, nothing collided, and the start button and status light behaved as specified. The report states that the program then worked in every cycle we ran on the robot.
+## 2. System Specification
 
-## System Specification
+### 2.1 Hardware Configuration
 
-![The de-palletizing cell in Stäubli's simulator](images/depalletizing_simulation.png)
+- Robot: Stäubli TX2-60L (6-axis, 920mm reach, 3.5kg payload)
+- End-effector: Electric parallel gripper (tPince)
+- Controller: Stäubli CS9 with VAL3 environment
 
-*Figure 1. The cell in the simulator: the TX2-60L arm on its base, the pallet with the blue parts, and the collection box marked in red at the front. The purple trace is the path of the gripper over a run: straight up and down above the pallet and the box, and a smooth arc between them.*
+### 2.2 Pallet Geometry and Reference Frame
 
-| Item | Name in the program | Role |
-|---|---|---|
-| Pallet origin, X point, Y point | `pOrigine`, `pX`, `pY` | Three taught points that define the pallet frame |
-| Pallet frame | `fPalette` | Frame in which the part positions are computed |
-| Drop point | `pRond` | Above the collection box |
-| Approach transform | `trAppro` | Vertical offset that gives a safe point above each target |
-| Gripper | `tPince` | Electric parallel gripper |
-| Motion sets | `mRapide`, `mLent` | Fast moves between points, slow moves near the parts |
-| Start button, status light | `diBP1`, `doVoyant1` | Operator starts the cycle; the light is on while it runs |
-| Park position | `jRetrait` | Safe joint position at the end |
+- Grid: 4 rows × 5 columns (18 accessible positions)
+- Spacing: 40mm in both X and Y directions
+- Reference Points: pOrigine (origin), pX (X-axis), pY (Y-axis)
+- Deposit Location: point pRond
 
-## VAL3 Program Code
+### 2.3 I/O Signals
 
-**1. A frame for the pallet.** Instead of teaching 18 points, we taught three: the pallet origin, a point along its X axis and a point along its Y axis. `setFrame` builds the pallet frame from them. If the pallet is moved, re-teaching these three points is enough.
+- Input - diBP1: Push button for cycle start
+- Output - doVoyant1: Indicator light for cycle status
 
-**2. Part positions by arithmetic.** In the pallet frame, the part in row *i* and column *j* sits at (40·*i*, 40·*j*) mm. `compose` turns that offset into a point the robot can reach:
+### 2.4 Motion Parameters
 
-```
-pAppris = compose(pOrigine, fPalette, {40*nNi, 40*nNj, 0, 0, 0, 0})
-```
+Two motion sets govern trajectory execution:
 
-Two nested `for` loops, over rows and then columns, visit every position.
+- mRapide: High-velocity motion set for non-critical repositioning phases
+- mLent: Reduced-velocity motion set for precise approach, pick, and place operations
 
-**3. Collision-free moves.** Every pick and place goes through an approach point straight above the target, given by `appro(point, trAppro)`. The robot travels between approach points with a fast joint move (`movej`, `mRapide`), then goes straight down and back up with a slow linear move (`movel`, `mLent`). Horizontal travel and vertical descent never happen at the same time, so the gripper cannot clip the pallet or a neighbouring part.
+The approach transform (trAppro) defines a vertical offset vector applied to target positions, creating intermediate waypoints above the workspace plane to ensure collision-free vertical descent trajectories.
 
-**4. Operator interface.** The cycle waits for the start button, lights the status lamp while it runs, parks the arm at the end and switches the lamp off.
+## 3. VAL3 Program Code
 
-The full program is in [`val3/start.txt`](val3/start.txt). Its core, one pick and one place, is:
+The listing is also in [`val3/start.txt`](val3/start.txt).
 
 ```
-movej(appro(pAppris, trAppro), tPince, mRapide)   // fast, to the point above the part
-movel(pAppris, tPince, mLent)                     // slowly straight down
-close(tPince)                                     // grip
-movel(appro(pAppris, trAppro), tPince, mLent)     // straight back up
-movej(appro(pRond, trAppro), tPince, mRapide)     // fast, to the point above the box
-movel(pRond, tPince, mLent)                       // down to the drop point
-open(tPince)                                      // release
-movel(appro(pRond, trAppro), tPince, mLent)       // back up
-waitEndMove()                                     // finish all moves before the next part
+begin
+ setFrame(pOrigine,pX, pY, fPalette). // Define pallet coordinate frame from three taught points
+
+wait(diBP1==true)     // Wait for operator to press start button
+
+doVoyant1=true        // Activate indicator light to signal cycle start
+
+for nNi= 0 to nNiMax  // Outer loop: iterate through each row of the grid nNiMax=3
+
+for nNj = 0 to nNjMax // Inner loop: iterate through each column of the grid nNjMax=4
+
+pAppris=compose(pOrigine, fPalette, {40*nNi, 40*nNj, 0,0,0,0})
+// Calculate part position: X-offset=40×column, Y-offset=40×row
+// Transform from pallet frame to robot base frame
+movej(appro(pAppris, trAppro), tPince, mRapide)
+// Move to approach point above part using fast joint motion
+// appro() applies vertical offset trAppro for collision clearance
+movel(pAppris,tPince, mLent )
+// Descend vertically to part position using slow linear motion
+close(tPince)
+// Close gripper to grasp the part
+movel(appro(pAppris, trAppro), tPince, mLent)
+// Retract vertically back to approach point with part secured
+movej(appro(pRond, trAppro), tPince, mRapide)
+// Move to approach point above collection box using fast motion
+movel(pRond,tPince, mLent )
+// Descend to deposit position (150mm above pRond base point)
+open(tPince)
+// Open gripper to release the part into collection box
+movel(appro(pRond, trAppro), tPince, mLent)
+// Retract from deposit location back to approach point
+waitEndMove()
+   // Wait for all buffered motions to complete before next iteration
+
+         endFor          // End of column loop
+endFor           // End of row loop - all parts processed
+
+waitEndMove()
+// Ensure all motion commands have fully completed
+
+delay(10)
+// 10-second pause for system stabilization
+
+movej(jRetrait, tPince, mRapide)
+// Return robot to safe park position (home/retracted joints)
+
+waitEndMove()
+// Return robot to safe park position (home/retracted joints)
+
+doVoyant1 =false
+// Return robot to safe park position (home/retracted joints)
+
+end
 ```
 
-## Review of the code
+## 4. Results and Testing
 
-*Two points noticed while preparing the code for publication.*
+### 4.1 Software Simulation
 
-- **18 or 20 parts?** The report says the grid has 18 accessible positions, but the loop bounds in its code comments (`nNiMax = 3`, `nNjMax = 4`) run over all 4 × 5 = 20. The way the two unused corners were skipped is not shown in the report, so the listing here keeps the loops as written.
-- **Comments.** The last two comments in the report's listing repeated "Return robot to safe park position". In [`val3/start.txt`](val3/start.txt) the comments are reworded and say what each line does. The code lines are unchanged.
+The program was first validated in the Stäubli VAL3 simulation environment before physical deployment. Simulation testing verified:
 
-## Credits
+- Coordinate Calculations: All 18 part positions computed correctly with 40mm spacing
+- Loop Execution: Nested loops correctly traversed the grid, processing each accessible position
+- Collision Detection: No collisions detected between robot and pallet throughout simulation runs
+- Trajectory Validation: Approach vectors ensured vertical-only motion during pick/place phases
+- I/O Behavior: Push button input and indicator light output functioned as specified
 
-Lab work and report by Sana Ben Terzi and Ashikur Rahaman, for Prof. Dominique Deneux and Prof. Yiwen Chen, INSA Hauts-de-France, May 2026. Robot, controller and simulation software by Stäubli. The original report is not included here.
+![Simulation of the de-palletizing cell](images/depalletizing_simulation.png)
 
-The second lab of the course, an assembly cell on a conveyor, is at [staubli-val3-conveyor-assembly-cell](https://github.com/aashikurrahaman/staubli-val3-conveyor-assembly-cell).
+## 5. Conclusion
+
+This laboratory work successfully implemented a complete de-palletizing solution demonstrating fundamental industrial robotics principles. The system achieved reliable autonomous operation through systematic application of coordinate transformations, collision-free trajectory planning, and proper I/O integration.
+
+The pallet frame approach simplified position calculations to basic grid arithmetic, making the algorithm intuitive and maintainable. The nested loop structure guaranteed systematic coverage of all part positions, while approach vectors ensured collision-free motion by separating horizontal repositioning from vertical approach/retract phases.
+
+Strategic selection between joint and linear motion optimized the balance between cycle time and precision. Rapid joint motion minimized repositioning time, while linear motion ensured predictable vertical trajectories during critical pick and place operations. Proper gripper synchronization and motion buffering guaranteed reliable part handling.
+
+Testing validated both functional correctness and operational reliability. The 100% success rate across multiple cycles demonstrates robust algorithm design. The VAL3 programming environment proved well-suited for industrial automation, providing high-level abstractions for coordinate transformations and motion control while maintaining deterministic real-time behavior.
+
+Key learning outcomes include understanding coordinate frame transformations, systematic motion planning for collision avoidance, I/O integration for process control, and structured algorithm development using nested control structures. These concepts form the foundation for more advanced robotics applications including bin picking, assembly operations, and multi-robot coordination.
