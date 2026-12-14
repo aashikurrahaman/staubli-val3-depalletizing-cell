@@ -12,7 +12,7 @@ A pallet holds small parallelepiped parts on a regular grid. The robot has to ta
 | **Hardware** | Stäubli TX2-60L arm (6 axes, 920 mm reach, 3.5 kg payload), CS9 controller, electric parallel gripper |
 | **Software** | VAL3, Stäubli's offline simulation environment |
 
-## Task and outcome
+## Summary
 
 **Task.** Pick 18 parts from a 4 × 5 grid with a 40 mm pitch and place each one in a collection box.
 
@@ -20,7 +20,7 @@ A pallet holds small parallelepiped parts on a regular grid. The robot has to ta
 
 **Outcome.** In the simulator, every position was computed correctly, the loops visited every part, nothing collided, and the start button and status light behaved as specified. The report states that the program then worked in every cycle we ran on the robot.
 
-## Cell layout
+## System Specification
 
 ![The de-palletizing cell in Stäubli's simulator](images/depalletizing_simulation.png)
 
@@ -37,7 +37,7 @@ A pallet holds small parallelepiped parts on a regular grid. The robot has to ta
 | Start button, status light | `diBP1`, `doVoyant1` | Operator starts the cycle; the light is on while it runs |
 | Park position | `jRetrait` | Safe joint position at the end |
 
-## Program logic, step by step
+## VAL3 Program Code
 
 **1. A frame for the pallet.** Instead of teaching 18 points, we taught three: the pallet origin, a point along its X axis and a point along its Y axis. `setFrame` builds the pallet frame from them. If the pallet is moved, re-teaching these three points is enough.
 
@@ -74,7 +74,7 @@ waitEndMove()                                     // finish all moves before the
 - **18 or 20 parts?** The report says the grid has 18 accessible positions, but the loop bounds in its code comments (`nNiMax = 3`, `nNjMax = 4`) run over all 4 × 5 = 20. The way the two unused corners were skipped is not shown in the report, so the listing here keeps the loops as written.
 - **Comments.** The last two comments in the report's listing repeated "Return robot to safe park position". In [`val3/start.txt`](val3/start.txt) the comments are reworded and say what each line does. The code lines are unchanged.
 
-## Who did what
+## Credits
 
 Lab work and report by Sana Ben Terzi and Ashikur Rahaman, for Prof. Dominique Deneux and Prof. Yiwen Chen, INSA Hauts-de-France, May 2026. Robot, controller and simulation software by Stäubli. The original report is not included here.
 
